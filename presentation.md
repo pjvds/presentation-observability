@@ -164,7 +164,7 @@ catch(err){
 
 ## 200 OK
 
-![inline](~/Downloads/200-ok-alt.jpg)
+![inline](200-ok-alt.jpg)
 
 ---
 
