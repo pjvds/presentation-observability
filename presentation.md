@@ -172,6 +172,8 @@ catch(err){
 
 https://jsonapi.org/
 
+![inline](json-api.png)
+
 ---
 
 ## Wanne learn more? 🧠
