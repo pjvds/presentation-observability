@@ -176,11 +176,11 @@ https://jsonapi.org/
 
 ---
 
-## Wanne learn more? 🧠
+## Wanna learn more? 🧠
 
 ![inline](book.jpg)
 
-__book is free!__
+**Book is free!**
 
 ---
 
