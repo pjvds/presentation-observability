@@ -180,16 +180,24 @@ catch(err){
 
 ---
 
-## Health endpoint
+## Bad
 
 ``` typescript
+// BAD
+api.get('/health', (c) => {
+  return c.json({ status: 'ok' })
+})
+```
+
+---
+
+## Good
+
+``` typescript
+// GOOD
 api.get('/health', async (c) => {
-  const db = await checkDatabase()
-  const cache = await checkCache()
-  
-  if (!db.healthy || !cache.healthy) {
-    return c.json({ status: 'unhealthy' }, 503)
-  }
+  const db = await db.query('SELECT 1')
+  const cache = await cache.ping()
   
   return c.json({ status: 'healthy' })
 })
@@ -197,12 +205,52 @@ api.get('/health', async (c) => {
 
 ---
 
-## Best practices
+## Better
 
-* Keep checks fast (< 1s)
-* Check critical dependencies only
-* Don't include business logic
-* Return proper HTTP status codes
+``` typescript
+// BETTER
+api.get('/health', async (c) => {
+  const checks = await Promise.allSettled([
+    checkDatabase(),    // with timeout
+    checkCache()        // with timeout
+  ])
+  
+  const healthy = checks.every(r => r.status === 'fulfilled')
+  
+  return c.json(
+    { status: healthy ? 'healthy' : 'unhealthy' },
+    healthy ? 200 : 503
+  )
+})
+```
+
+---
+
+## Even Better
+
+``` typescript
+// Liveness: just check if app is running
+api.get('/health/live', (c) => c.json({ status: 'ok' }))
+
+// Readiness: check dependencies
+api.get('/health/ready', async (c) => {
+  const ready = await checkDependencies()
+  return c.json(
+    { status: ready ? 'ready' : 'not ready' }, 
+    ready ? 200 : 503
+  )
+})
+```
+
+---
+
+## Anti-patterns
+
+* No timeouts (hung checks = restart loops)
+* Checking non-critical dependencies
+* Too slow (> 1-2s blocks orchestrator)
+* Calling external services (cascading failures)
+* Requiring authentication
 
 ---
 
