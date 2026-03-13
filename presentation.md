@@ -168,6 +168,44 @@ catch(err){
 
 ---
 
+## Health Checks
+
+---
+
+## Three types
+
+* **Liveness**: Is the app alive?
+* **Readiness**: Can it accept traffic?
+* **Startup**: Has it finished starting?
+
+---
+
+## Health endpoint
+
+``` typescript
+api.get('/health', async (c) => {
+  const db = await checkDatabase()
+  const cache = await checkCache()
+  
+  if (!db.healthy || !cache.healthy) {
+    return c.json({ status: 'unhealthy' }, 503)
+  }
+  
+  return c.json({ status: 'healthy' })
+})
+```
+
+---
+
+## Best practices
+
+* Keep checks fast (< 1s)
+* Check critical dependencies only
+* Don't include business logic
+* Return proper HTTP status codes
+
+---
+
 ## Quick tip:
 
 https://jsonapi.org/
