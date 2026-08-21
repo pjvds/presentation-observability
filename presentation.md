@@ -35,6 +35,19 @@ api.get('/posts', (c) => {
   return c.json({ posts })
 })
 ```
+---
+
+## 200 OK
+
+![inline](200-ok-alt.jpg)
+
+---
+
+## Quick tip:
+
+https://jsonapi.org/
+
+![inline](json-api.png)
 
 ---
 
@@ -43,6 +56,7 @@ api.get('/posts', (c) => {
 * logs
 * metrics
 * events
+* health
 
 ---
 
@@ -153,18 +167,149 @@ catch(err){
 
 ---
 
-
-<!--
-## 
-
-![inline](200-ok.jpg)
+## Metrics
 
 ---
--->
 
-## 200 OK
+## Types of metrics
 
-![inline](200-ok-alt.jpg)
+* **Counter**: Things that go up (requests, errors)
+* **Gauge**: Point-in-time values (memory, connections)
+* **Histogram**: Distribution of values (response times)
+
+---
+
+## Good
+
+``` typescript
+// GOOD
+api.get('/posts', async (c) => {
+  metrics.increment('api.requests')
+  
+  const start = Date.now()
+  const posts = getPosts()
+  const duration = Date.now() - start
+  
+  metrics.timing('api.posts.duration', duration)
+  
+  return c.json({ posts })
+})
+```
+
+---
+
+## Better
+
+``` typescript
+// BETTER
+api.get('/posts', async (c) => {
+  const timer = metrics.startTimer()
+  
+  try {
+    const posts = getPosts()
+    metrics.increment('api.requests', { status: 'success' })
+    timer.end('api.posts.duration')
+    return c.json({ posts })
+  } catch (err) {
+    metrics.increment('api.requests', { status: 'error' })
+    timer.end('api.posts.duration')
+    throw err
+  }
+})
+```
+
+---
+
+## Best
+
+``` typescript
+// BEST - Metrics middleware
+api.use(metricsMiddleware())
+
+api.get('/posts', async (c) => {
+  const posts = getPosts()
+  
+  // Custom business metrics
+  metrics.gauge('posts.active', posts.length)
+  
+  return c.json({ posts })
+})
+
+// Middleware automatically tracks:
+// - Request count (by route, method, status)
+// - Response time (p50, p95, p99)
+// - Error rate
+```
+
+---
+
+## What to measure
+
+* **Latency**: How long requests take
+* **Traffic**: Requests per second
+* **Errors**: Error rate/count
+* **Saturation**: Resource usage (CPU, memory)
+
+---
+
+## Events
+
+---
+
+## Logs vs Metrics vs Events
+
+* **Logs**: Diagnostic breadcrumbs
+* **Metrics**: Aggregated numbers over time
+* **Events**: Structured moments that matter
+
+---
+
+## Good
+
+``` typescript
+// GOOD
+api.post('/orders', async (c) => {
+  const order = await createOrder(c.req.json())
+  
+  c.log.info('Order created', { 
+    orderId: order.id, 
+    amount: order.total 
+  })
+  
+  return c.json({ order })
+})
+```
+
+---
+
+## Better
+
+``` typescript
+// BETTER
+import { datadogRum } from '@datadog/browser-rum'
+
+api.post('/orders', async (c) => {
+  const order = await createOrder(c.req.json())
+  
+  datadogRum.addAction('order_created', {
+    orderId: order.id,
+    userId: c.user.id,
+    amount: order.total,
+    items: order.items.length
+  })
+  
+  return c.json({ order })
+})
+```
+
+---
+
+## When to use events
+
+* Business moments (signup, purchase, cancellation)
+* Audit trail / compliance
+* Cross-system coordination
+* Real-time analytics & dashboards
 
 ---
 
@@ -254,14 +399,6 @@ api.get('/health/ready', async (c) => {
 
 ---
 
-## Quick tip:
-
-https://jsonapi.org/
-
-![inline](json-api.png)
-
----
-
 ## Wanna learn more? 🧠
 
 ![inline](book.jpg)
@@ -272,5 +409,3 @@ https://jsonapi.org/
 
 
 ## Thank you! 🙏
-
----
